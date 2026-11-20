@@ -595,6 +595,17 @@ export function generateOfficialReportHtml(data: ReportPrintData): string {
             <td style="padding: 4px 0; color: #94a3b8; text-align: center;">:</td>
             <td style="padding: 4px 0; color: #047857; font-weight: 700;">${escapeHtml(packageName)}</td>
           </tr>
+          <tr>
+            <td style="padding: 4px 0; color: #64748b; font-weight: 600;">Integritas Ujian</td>
+            <td style="padding: 4px 0; color: #94a3b8; text-align: center;">:</td>
+            <td colspan="4" style="padding: 4px 0; font-weight: 700; color: ${(soloState.violationCount ?? 0) > 0 ? '#be123c' : '#047857'};">
+              ${
+                (soloState.violationCount ?? 0) > 0
+                  ? `⚠ Terdeteksi ${soloState.violationCount}x Keluar Tab / Jendela Selama Kuis`
+                  : '✓ Jujur &amp; Fokus Terjaga (0x Keluar Tab)'
+              }
+            </td>
+          </tr>
         </table>
       </div>
     </div>
@@ -1098,6 +1109,7 @@ export function generateReportSummaryText(data: ReportPrintData): string {
 • Jawaban Salah: *${soloState.wrongCount}* soal
 • Total Poin: *${soloState.score}* poin
 • Rata-rata Waktu: *${avgTimeSeconds} detik / soal*
+• Integritas Pengerjaan: *${(soloState.violationCount ?? 0) > 0 ? `⚠️ ${soloState.violationCount}x Keluar Tab` : '✅ Fokus Terjaga (0x Keluar Tab)'}*
 
 _Diterbitkan melalui Sistem Asesmen Digital MGMP SKI Madrasah Aliyah Kabupaten Nganjuk, Jawa Timur._`;
 }

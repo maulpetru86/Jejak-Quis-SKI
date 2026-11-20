@@ -23,6 +23,8 @@ import {
   ZoomIn,
   X,
   Send,
+  ShieldCheck,
+  AlertTriangle,
   Image as ImageIcon,
 } from 'lucide-react';
 import {
@@ -53,6 +55,8 @@ interface QuestionScreenProps {
   soloScore?: number;
   soloCorrectCount?: number;
   soloWrongCount?: number;
+  soloViolationCount?: number;
+  disableGlobalShortcuts?: boolean;
   onSelectTeamAnswer: (teamId: string, answer: AnswerLetter) => void;
   onResetAllAnswers: () => void;
   onResetSingleTeamAnswer: (teamId: string) => void;
@@ -84,6 +88,8 @@ export const QuestionScreen: React.FC<QuestionScreenProps> = ({
   soloScore = 0,
   soloCorrectCount = 0,
   soloWrongCount = 0,
+  soloViolationCount = 0,
+  disableGlobalShortcuts = false,
   onSelectTeamAnswer,
   onResetAllAnswers,
   onResetSingleTeamAnswer,
@@ -175,7 +181,9 @@ export const QuestionScreen: React.FC<QuestionScreenProps> = ({
   // - In any mode: Space to Reveal Answer, and Enter/Space to go to Next Question
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
+      if (disableGlobalShortcuts) return;
+      const targetTag = (e.target as HTMLElement)?.tagName;
+      if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(targetTag)) return;
 
       const key = e.key.toUpperCase();
 
@@ -212,6 +220,7 @@ export const QuestionScreen: React.FC<QuestionScreenProps> = ({
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [
+    disableGlobalShortcuts,
     isSolo,
     isRevealed,
     isTrueFalse,
@@ -261,19 +270,40 @@ export const QuestionScreen: React.FC<QuestionScreenProps> = ({
               )}
             </div>
 
-            {/* Center: Solo Score Stats */}
+            {/* Center: Solo Score Stats & Integrity Monitor */}
             {isSolo && (
-              <div className="flex items-center gap-2.5 sm:gap-3 px-2.5 py-1 rounded-lg bg-[#0A122A] border border-white/10 font-mono-tabular shrink-0 text-xs">
-                <div className="flex items-center gap-1">
-                  <span className="text-slate-400 font-medium hidden sm:inline">Skor:</span>
-                  <span className="font-bold text-[#F2B705]">{soloScore}p</span>
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2.5 sm:gap-3 px-2.5 py-1 rounded-lg bg-[#0A122A] border border-white/10 font-mono-tabular text-xs">
+                  <div className="flex items-center gap-1">
+                    <span className="text-slate-400 font-medium hidden sm:inline">Skor:</span>
+                    <span className="font-bold text-[#F2B705]">{soloScore}p</span>
+                  </div>
+                  <div className="h-3 w-px bg-white/20" />
+                  <div className="flex items-center gap-1">
+                    <span className="text-[#34D399] font-bold">{soloCorrectCount} B</span>
+                    <span className="text-slate-500">/</span>
+                    <span className="text-[#F87171] font-bold">{soloWrongCount} S</span>
+                  </div>
                 </div>
-                <div className="h-3 w-px bg-white/20" />
-                <div className="flex items-center gap-1">
-                  <span className="text-[#34D399] font-bold">{soloCorrectCount} B</span>
-                  <span className="text-slate-500">/</span>
-                  <span className="text-[#F87171] font-bold">{soloWrongCount} S</span>
-                </div>
+
+                {soloViolationCount > 0 ? (
+                  <div
+                    className="flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-950/70 border border-rose-500/50 text-rose-200 text-[11px] font-bold"
+                    title={`Terdeteksi ${soloViolationCount}x keluar tab/jendela kuis`}
+                  >
+                    <AlertTriangle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                    <span className="font-mono-tabular">{soloViolationCount}x</span>
+                    <span className="hidden md:inline">Keluar Tab</span>
+                  </div>
+                ) : (
+                  <div
+                    className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold"
+                    title="Pengawasan tab aktif: tetap berada di halaman kuis"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <span className="hidden lg:inline">Fokus Terjaga</span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -727,7 +757,7 @@ export const QuestionScreen: React.FC<QuestionScreenProps> = ({
                   return (
                     <div
                       key={team.id}
-                      className={`relative flex items-center justify-between gap-2 sm:gap-3 rounded-xl border p-2.5 sm:p-3 transition-all ${
+                      className={`relative flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 rounded-xl border p-2.5 sm:p-3 transition-all ${
                         isLocked
                           ? 'border-[#F2B705]/70 bg-[#162754] shadow-md'
                           : pending
@@ -741,7 +771,7 @@ export const QuestionScreen: React.FC<QuestionScreenProps> = ({
                         style={{ backgroundColor: team.color }}
                       />
 
-                      <div className="flex items-center gap-2 pl-1.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-2 pl-1.5 min-w-[115px] flex-1">
                         <span className="text-lg sm:text-xl shrink-0 leading-none" aria-hidden="true">
                           {team.emoji}
                         </span>

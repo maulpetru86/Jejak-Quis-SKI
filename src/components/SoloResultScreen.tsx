@@ -22,6 +22,8 @@ import {
   AlertCircle,
   Share2,
   FileDown,
+  ShieldCheck,
+  AlertTriangle,
 } from 'lucide-react';
 import { AnswerLetter, GradeLevel, SoloGameState } from '../config/quizConfig';
 import { HagiaSophiaSilhouette, OttomanStarIcon } from './OttomanDecorations';
@@ -189,9 +191,22 @@ export const SoloResultScreen: React.FC<SoloResultScreenProps> = ({
             Hasil Latihan Kuis Siswa
           </h1>
 
-          <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1 text-xs sm:text-sm font-semibold text-slate-200">
-            <User className="h-3.5 w-3.5 text-[#F2B705]" />
-            <span>Nama Siswa: <strong className="text-[#FFFDF7]">{soloState.studentName}</strong></span>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1 text-xs sm:text-sm font-semibold text-slate-200">
+              <User className="h-3.5 w-3.5 text-[#F2B705]" />
+              <span>Nama Siswa: <strong className="text-[#FFFDF7]">{soloState.studentName}</strong></span>
+            </div>
+            {(soloState.violationCount ?? 0) > 0 ? (
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/50 bg-rose-500/20 px-3.5 py-1 text-xs font-bold text-rose-200">
+                <AlertTriangle className="h-3.5 w-3.5 text-rose-400" />
+                <span>Catatan Integritas: {soloState.violationCount}x Keluar Tab</span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-1 text-xs font-semibold text-emerald-200">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Integritas: Fokus Terjaga (0x Keluar Tab)</span>
+              </div>
+            )}
           </div>
 
           {/* GRAND SCORE DISPLAY */}
@@ -610,6 +625,21 @@ export const SoloResultScreen: React.FC<SoloResultScreenProps> = ({
                           <td className="text-slate-500 font-medium py-1">Materi Pokok</td>
                           <td className="text-slate-400 text-center">:</td>
                           <td className="text-emerald-800 font-bold py-1">{packageName}</td>
+                        </tr>
+                        <tr>
+                          <td className="text-slate-500 font-medium py-1">Integritas Ujian</td>
+                          <td className="text-slate-400 text-center">:</td>
+                          <td colSpan={4} className="py-1 font-bold">
+                            {(soloState.violationCount ?? 0) > 0 ? (
+                              <span className="text-rose-700">
+                                ⚠ Terdeteksi {soloState.violationCount}x Keluar Tab / Jendela Selama Kuis
+                              </span>
+                            ) : (
+                              <span className="text-emerald-700">
+                                ✓ Jujur &amp; Fokus Terjaga (0x Keluar Tab)
+                              </span>
+                            )}
+                          </td>
                         </tr>
                       </tbody>
                     </table>

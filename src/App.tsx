@@ -9,6 +9,9 @@ import {
   BookOpen,
   Lock,
   Shield,
+  ShieldAlert,
+  AlertTriangle,
+  CheckCircle2,
 } from 'lucide-react';
 import { GoldenMedallionEmblem, OttomanStarIcon } from './components/OttomanDecorations';
 import {
@@ -329,11 +332,30 @@ export default function App() {
     wrongCount: 0,
     totalTimeMs: 0,
     answers: [],
+    violationCount: 0,
+    violationLogs: [],
+  });
+  const [soloViolationModal, setSoloViolationModal] = useState<{
+    isOpen: boolean;
+    count: number;
+    questionNumber: number;
+    reason: string;
+    timestamp: string;
+  }>({
+    isOpen: false,
+    count: 0,
+    questionNumber: 1,
+    reason: '',
+    timestamp: '',
   });
 
   const questionStartTimestampRef = useRef<number>(Date.now());
   const gameTeamsRef = useRef<TeamGameState[]>(gameTeams);
   gameTeamsRef.current = gameTeams;
+  const isAwayFromTabRef = useRef<boolean>(false);
+  const lastViolationAtRef = useRef<number>(0);
+  const currentQuestionIndexRef = useRef<number>(currentQuestionIndex);
+  currentQuestionIndexRef.current = currentQuestionIndex;
 
   const activePackage =
     packages.find((p) => p.id === selectedPackageId) || packages[0] || INITIAL_PACKAGES[0];
@@ -377,10 +399,100 @@ export default function App() {
       wrongCount: 0,
       totalTimeMs: 0,
       answers: [],
+      violationCount: 0,
+      violationLogs: [],
     });
+    setSoloViolationModal({
+      isOpen: false,
+      count: 0,
+      questionNumber: 1,
+      reason: '',
+      timestamp: '',
+    });
+    isAwayFromTabRef.current = false;
+    lastViolationAtRef.current = 0;
     questionStartTimestampRef.current = Date.now();
     setScreen('quiz_play');
   }, [packages, selectedPackageId, settings, teams]);
+
+  // Anti-cheat tab-exit / window-blur monitoring for Student Solo Practice Mode
+  useEffect(() => {
+    if (screen !== 'quiz_play' || settings.gameMode !== 'solo') {
+      isAwayFromTabRef.current = false;
+      return;
+    }
+
+    const recordTabExitViolation = (reason: string) => {
+      const nowMs = Date.now();
+      // Debounce simultaneous visibilitychange + blur firing for the same exit action
+      if (isAwayFromTabRef.current || nowMs - lastViolationAtRef.current < 1200) {
+        return;
+      }
+      isAwayFromTabRef.current = true;
+      lastViolationAtRef.current = nowMs;
+
+      const timeStr = new Date().toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+      const qNum = currentQuestionIndexRef.current + 1;
+
+      setSoloState((prev) => {
+        const nextCount = (prev.violationCount ?? 0) + 1;
+        const nextLogs = [
+          ...(prev.violationLogs ?? []),
+          {
+            timestamp: timeStr,
+            questionNumber: qNum,
+            reason,
+          },
+        ];
+
+        setSoloViolationModal({
+          isOpen: true,
+          count: nextCount,
+          questionNumber: qNum,
+          reason,
+          timestamp: timeStr,
+        });
+
+        return {
+          ...prev,
+          violationCount: nextCount,
+          violationLogs: nextLogs,
+        };
+      });
+
+      soundFX.playViolationAlert();
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        recordTabExitViolation('Berpindah tab atau meminimalkan peramban');
+      } else {
+        isAwayFromTabRef.current = false;
+      }
+    };
+
+    const handleWindowBlur = () => {
+      recordTabExitViolation('Keluar dari jendela kuis / membuka aplikasi lain');
+    };
+
+    const handleWindowFocus = () => {
+      isAwayFromTabRef.current = false;
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener('focus', handleWindowFocus);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener('focus', handleWindowFocus);
+    };
+  }, [screen, settings.gameMode]);
 
   const handleSelectSoloAnswer = useCallback(
     (answer: AnswerLetter) => {
@@ -606,13 +718,12 @@ export default function App() {
       if (answer === 'E' && !hasOptionE) return;
 
       const elapsedMs = Math.max(0, Date.now() - questionStartTimestampRef.current);
-      let didLockNewAnswer = false;
+      const targetTeam = gameTeamsRef.current.find((t) => t.id === teamId);
+      if (!targetTeam || targetTeam.selectedAnswer !== null) return;
 
       setGameTeams((prev) =>
         prev.map((team) => {
-          if (team.id !== teamId) return team;
-          if (team.selectedAnswer !== null) return team;
-          didLockNewAnswer = true;
+          if (team.id !== teamId || team.selectedAnswer !== null) return team;
           return {
             ...team,
             selectedAnswer: answer,
@@ -621,9 +732,7 @@ export default function App() {
         })
       );
 
-      if (didLockNewAnswer) {
-        soundFX.playLockIn();
-      }
+      soundFX.playLockIn();
     },
     [isRevealed, gameQuestions, currentQuestionIndex]
   );
@@ -683,6 +792,7 @@ export default function App() {
       }
 
       if (e.code === 'Space') {
+        if (soloViolationModal.isOpen || showExitConfirm) return;
         e.preventDefault();
         if (!isRevealed) {
           revealCurrentAnswer();
@@ -739,6 +849,8 @@ export default function App() {
     screen,
     isRevealed,
     settings.timerEnabled,
+    soloViolationModal.isOpen,
+    showExitConfirm,
     revealCurrentAnswer,
     goToNextQuestion,
     selectTeamAnswer,
@@ -967,6 +1079,8 @@ export default function App() {
           soloScore={soloState.score}
           soloCorrectCount={soloState.correctCount}
           soloWrongCount={soloState.wrongCount}
+          soloViolationCount={soloState.violationCount ?? 0}
+          disableGlobalShortcuts={soloViolationModal.isOpen || showExitConfirm}
           onSelectTeamAnswer={selectTeamAnswer}
           onResetAllAnswers={handleResetAllAnswers}
           onResetSingleTeamAnswer={handleResetSingleTeamAnswer}
@@ -1019,6 +1133,56 @@ export default function App() {
           }
         }}
       />
+
+      {/* MODAL PERINGATAN PELANGGARAN KELUAR TAB (MODE LATIHAN MANDIRI) */}
+      {soloViolationModal.isOpen && screen === 'quiz_play' && settings.gameMode === 'solo' && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-slide-up"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="violation-modal-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border-2 border-rose-500/80 bg-gradient-to-b from-[#1E142B] to-[#0F1B3D] p-5 sm:p-6 shadow-2xl text-white">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-400">
+                <ShieldAlert className="h-6 w-6 animate-pulse" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="inline-flex items-center gap-1.5 rounded-md bg-rose-500/20 border border-rose-400/40 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-rose-300 mb-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  <span>Pelanggaran Ke-{soloViolationModal.count}</span>
+                </div>
+                <h2 id="violation-modal-title" className="font-display text-lg sm:text-xl font-extrabold text-white leading-snug">
+                  Peringatan: Anda Terdeteksi Keluar Tab!
+                </h2>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-white/10 bg-black/30 p-3.5 text-xs sm:text-sm text-slate-200 space-y-2 leading-relaxed">
+              <p>
+                Sistem pengawas ujian mandiri mendeteksi Anda meninggalkan layar kuis pada{' '}
+                <strong className="text-[#F2B705]">Soal #{soloViolationModal.questionNumber}</strong>{' '}
+                (pukul <span className="font-mono-tabular text-rose-300">{soloViolationModal.timestamp}</span>).
+              </p>
+              <p className="text-slate-300 text-xs">
+                <strong>Aktivitas:</strong> {soloViolationModal.reason}
+              </p>
+              <div className="pt-1.5 border-t border-white/10 text-[11px] text-amber-200/90">
+                Harap tetap berada di tab kuis selama mengerjakan soal. Jumlah aktivitas keluar tab akan tercatat secara otomatis pada <strong>Rapor Hasil Evaluasi</strong>.
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSoloViolationModal((prev) => ({ ...prev, isOpen: false }))}
+              className="mt-5 w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 px-4 py-3 text-sm font-extrabold text-white shadow-lg active:scale-[0.98] transition-all"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              <span>Saya Mengerti & Lanjutkan Kuis</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       <ConfirmDialog
         isOpen={showExitConfirm}

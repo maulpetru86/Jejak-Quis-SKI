@@ -163,6 +163,32 @@ class SoundController {
       osc.stop(start + n.dur + 0.02);
     });
   }
+
+  public playViolationAlert() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const beeps = [
+      { freq: 587.33, delay: 0, dur: 0.14 },
+      { freq: 440, delay: 0.16, dur: 0.22 },
+    ];
+
+    beeps.forEach((b) => {
+      const start = ctx.currentTime + b.delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(b.freq, start);
+
+      gain.gain.setValueAtTime(0.14, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + b.dur);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + b.dur + 0.02);
+    });
+  }
 }
 
 export const soundFX = new SoundController();

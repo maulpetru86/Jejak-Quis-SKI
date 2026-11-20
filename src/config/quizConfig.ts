@@ -33,6 +33,12 @@ export interface SoloAnswerRecord {
   timeSpentMs: number;
 }
 
+export interface SoloViolationRecord {
+  timestamp: string;
+  questionNumber: number;
+  reason: string;
+}
+
 export interface SoloGameState {
   studentName: string;
   score: number;
@@ -40,6 +46,8 @@ export interface SoloGameState {
   wrongCount: number;
   totalTimeMs: number;
   answers: SoloAnswerRecord[];
+  violationCount?: number;
+  violationLogs?: SoloViolationRecord[];
 }
 
 export interface QuestionPackage {
