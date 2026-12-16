@@ -7,11 +7,11 @@ import {
   Play,
   Home as HomeIcon,
   BookOpen,
-  Lock,
   Shield,
   ShieldAlert,
   AlertTriangle,
   CheckCircle2,
+  Sliders,
 } from 'lucide-react';
 import { GoldenMedallionEmblem, OttomanStarIcon } from './components/OttomanDecorations';
 import {
@@ -212,13 +212,21 @@ export default function App() {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
       if (raw) {
-        return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+        const parsed: QuizSettings = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+        if (!parsed.groupModeEnabled) {
+          parsed.gameMode = 'solo';
+        }
+        return parsed;
       }
     } catch {
       // ignore
     }
     return DEFAULT_SETTINGS;
   });
+
+  const handleUpdateSettings = useCallback((next: QuizSettings) => {
+    setSettings(next.groupModeEnabled ? next : { ...next, gameMode: 'solo' });
+  }, []);
 
   useEffect(() => {
     try {
@@ -938,16 +946,16 @@ export default function App() {
               >
                 <GoldenMedallionEmblem className="h-8 w-8 sm:h-9 sm:w-9 group-hover:rotate-12 transition-transform duration-300 drop-shadow-[0_0_8px_rgba(242,183,5,0.4)]" />
                 <div className="min-w-0">
-                  <span className="font-display text-sm sm:text-base lg:text-lg font-black tracking-wide gold-gradient-text block leading-tight">
-                    Quiz Sejarah Islam
+                  <span className="font-display text-sm sm:text-base lg:text-lg font-black tracking-wide gold-gradient-text block leading-tight truncate">
+                    SKI Madrasah Aliyah
                   </span>
                   <span className="hidden sm:block text-[10px] font-bold text-slate-300 tracking-wider uppercase">
-                    Madrasah Aliyah
+                    Portal Latihan &amp; Evaluasi
                   </span>
                 </div>
               </button>
 
-              {activePackage?.gradeLevel && (
+              {screen !== 'home' && activePackage?.gradeLevel && (
                 <span className="hidden md:inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-300 shadow-xs">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   <span>Kelas {activePackage.gradeLevel} MA</span>
@@ -955,17 +963,35 @@ export default function App() {
               )}
             </div>
 
-            {/* Zone 2: Quick Action Buttons, Teacher Portal & Play */}
-            <div className="flex items-center gap-1.5 sm:gap-2.5">
-              {/* Quick Guru Access Button in Navbar */}
+            {/* Zone 2: Discreet Guru Icon Controls, Audio, Fullscreen & Play */}
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
-                onClick={() => requestTeacherAccess('question_manager', 'Portal Pengelolaan Guru')}
-                title="Akses Ruang Guru & Soal"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-[#F2B705]/40 px-2.5 py-1.5 text-xs font-bold text-slate-200 transition-all shadow-xs"
+                onClick={() => requestTeacherAccess('question_manager', 'Kelola Bank Soal & Paket')}
+                title="Portal Guru: Kelola Bank Soal & Paket (PIN)"
+                aria-label="Kelola Bank Soal & Paket"
+                className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-[#F2B705]/40 p-2 text-slate-300 hover:text-[#F2B705] transition-colors"
               >
-                <Shield className="h-3.5 w-3.5 text-[#F2B705]" />
-                <span>Ruang Guru</span>
+                <Shield className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  requestTeacherAccess(
+                    'team_settings',
+                    settings.groupModeEnabled ? 'Pengaturan Tim & Tombol' : 'Pengaturan Guru & Mode'
+                  )
+                }
+                title={
+                  settings.groupModeEnabled
+                    ? 'Portal Guru: Pengaturan Regu & Tombol (PIN)'
+                    : 'Portal Guru: Pengaturan Guru & Mode (PIN)'
+                }
+                aria-label="Pengaturan Guru & Mode"
+                className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-[#F2B705]/40 p-2 text-slate-300 hover:text-[#F2B705] transition-colors"
+              >
+                <Sliders className="h-4 w-4" />
               </button>
 
               <button
@@ -1020,13 +1046,13 @@ export default function App() {
           teams={teams}
           settings={settings}
           onSelectPackage={setSelectedPackageId}
-          onUpdateSettings={setSettings}
+          onUpdateSettings={handleUpdateSettings}
           onStartQuiz={startQuiz}
-          onOpenQuestionManager={() =>
-            requestTeacherAccess('question_manager', 'Kelola Soal & Gambar')
-          }
           onOpenTeamSettings={() =>
-            requestTeacherAccess('team_settings', 'Pengaturan Tim & Tombol')
+            requestTeacherAccess(
+              'team_settings',
+              settings.groupModeEnabled ? 'Pengaturan Tim & Tombol' : 'Pengaturan Guru & Mode'
+            )
           }
           onRestoreOfficialPackages={handleRestoreSamplePackages}
         />
@@ -1037,7 +1063,7 @@ export default function App() {
           teams={teams}
           settings={settings}
           onUpdateTeams={setTeams}
-          onUpdateSettings={setSettings}
+          onUpdateSettings={handleUpdateSettings}
           onBackHome={() => setScreen('home')}
           onStartQuizNow={startQuiz}
         />

@@ -11,6 +11,9 @@ import {
   ShieldAlert,
   Sparkles,
   Check,
+  Trophy,
+  User,
+  EyeOff,
 } from 'lucide-react';
 import {
   AnswerLetter,
@@ -80,6 +83,16 @@ export const TeamSettingsView: React.FC<TeamSettingsViewProps> = ({
     triggerSavedToast();
   };
 
+  const handleToggleGroupMode = () => {
+    const nextEnabled = !settings.groupModeEnabled;
+    onUpdateSettings({
+      ...settings,
+      groupModeEnabled: nextEnabled,
+      gameMode: nextEnabled ? 'group' : 'solo',
+    });
+    triggerSavedToast();
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8 animate-fade-slide-up">
       {/* Header Bar */}
@@ -87,13 +100,17 @@ export const TeamSettingsView: React.FC<TeamSettingsViewProps> = ({
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-[#F2B705]">
             <OttomanStarIcon className="h-4 w-4" />
-            <span>KONFIGURASI PERMAINAN KELAS</span>
+            <span>PORTAL PENGATURAN GURU</span>
           </div>
           <h1 className="mt-1 font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#FFFDF7]">
-            Pengaturan Tim & Sistem Poin
+            {settings.groupModeEnabled
+              ? 'Pengaturan Guru, Regu & Tombol'
+              : 'Pengaturan Guru & Mode Kuis'}
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-slate-300">
-            Atur jumlah kelompok (2–6 tim), tombol keyboard, dan sistem penilaian.
+            {settings.groupModeEnabled
+              ? 'Atur aktivasi mode kelompok, 2–6 regu, tombol keyboard, timer, dan sistem penilaian.'
+              : 'Atur timer, sistem poin latihan mandiri, serta aktifkan fitur Cerdas Cermat Kelompok bila diperlukan.'}
           </p>
         </div>
 
@@ -126,17 +143,109 @@ export const TeamSettingsView: React.FC<TeamSettingsViewProps> = ({
           <button
             type="button"
             onClick={onStartQuizNow}
-            className="flex items-center gap-1.5 rounded-xl bg-[#F2B705] px-4 py-2 text-xs font-extrabold text-[#0F1B3D] shadow-lg hover:bg-[#facc15] transition-colors whitespace-nowrap"
+            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold shadow-lg transition-colors whitespace-nowrap ${
+              settings.groupModeEnabled
+                ? 'bg-[#F2B705] text-[#0F1B3D] hover:bg-[#facc15]'
+                : 'bg-[#10B981] text-white hover:bg-[#059669]'
+            }`}
           >
             <Play className="h-3.5 w-3.5 fill-current" />
-            <span>Mulai Quiz</span>
+            <span>{settings.groupModeEnabled ? 'Mulai Quiz' : 'Mulai Latihan Mandiri'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Mode Cerdas Cermat Kelompok Activation Card */}
+      <div className="mb-6 rounded-2xl border border-[#F2B705]/35 bg-gradient-to-r from-[#162654] via-[#132048] to-[#0F1B3D] p-4 sm:p-5 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                settings.groupModeEnabled
+                  ? 'bg-[#F2B705]/20 border-[#F2B705]/50 text-[#F2B705]'
+                  : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+              }`}
+            >
+              {settings.groupModeEnabled ? (
+                <Trophy className="h-5 w-5" />
+              ) : (
+                <User className="h-5 w-5" />
+              )}
+            </div>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-base font-extrabold text-[#FFFDF7]">
+                  Fitur Cerdas Cermat Kelompok
+                </h2>
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${
+                    settings.groupModeEnabled
+                      ? 'bg-[#F2B705]/20 text-[#F2B705] border border-[#F2B705]/40'
+                      : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
+                  }`}
+                >
+                  {settings.groupModeEnabled ? 'Aktif' : 'Disembunyikan'}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
+                {settings.groupModeEnabled
+                  ? 'Mode kompetisi regu (2–6 tim) sedang aktif dan tampil di halaman utama bersama Latihan Mandiri Siswa.'
+                  : 'Saat ini mode kelompok disembunyikan agar tampilan beranda fokus sepenuhnya pada Latihan Mandiri Siswa. Aktifkan sakelar di samping jika ingin mengadakan lomba cerdas cermat kelompok di kelas.'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleGroupMode}
+            className={`shrink-0 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition-all shadow-md ${
+              settings.groupModeEnabled
+                ? 'bg-[#F2B705] text-[#0F1B3D] hover:bg-[#facc15]'
+                : 'border border-[#F2B705]/50 bg-[#0F1B3D] text-[#F2B705] hover:bg-[#F2B705] hover:text-[#0F1B3D]'
+            }`}
+          >
+            {settings.groupModeEnabled ? (
+              <>
+                <EyeOff className="h-4 w-4" />
+                <span>Sembunyikan Mode Kelompok</span>
+              </>
+            ) : (
+              <>
+                <Trophy className="h-4 w-4" />
+                <span>Aktifkan Mode Kelompok</span>
+              </>
+            )}
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12">
-        {/* LEFT COLUMN: Team Count & Cards */}
+        {/* LEFT COLUMN: Team Count & Cards (shown when Group Mode is enabled) */}
         <div className="space-y-4 sm:space-y-6 lg:col-span-7">
+          {!settings.groupModeEnabled ? (
+            <div className="rounded-2xl border border-white/10 bg-[#162654]/60 p-6 sm:p-8 text-center space-y-4 shadow-xl">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                <User className="h-7 w-7" />
+              </div>
+              <div className="space-y-1.5 max-w-md mx-auto">
+                <h2 className="text-lg font-extrabold text-[#FFFDF7]">
+                  Fokus Mode Latihan Mandiri Siswa
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Pengaturan regu, warna bendera, dan tombol keyboard disembunyikan karena fitur Cerdas Cermat Kelompok sedang nonaktif. Atur timer dan poin latihan di panel sebelah kanan.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleGroupMode}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#F2B705]/40 bg-[#0F1B3D] px-4 py-2 text-xs font-bold text-[#F2B705] hover:bg-[#F2B705] hover:text-[#0F1B3D] transition-colors"
+              >
+                <Trophy className="h-3.5 w-3.5" />
+                <span>Aktifkan Cerdas Cermat Kelompok</span>
+              </button>
+            </div>
+          ) : (
+            <>
           <div className="rounded-2xl border border-white/15 bg-[#162654]/90 p-4 sm:p-5 shadow-xl">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -303,6 +412,8 @@ export const TeamSettingsView: React.FC<TeamSettingsViewProps> = ({
               </div>
             ))}
           </div>
+            </>
+          )}
         </div>
 
         {/* RIGHT COLUMN: Scoring & Rules */}
@@ -432,69 +543,73 @@ export const TeamSettingsView: React.FC<TeamSettingsViewProps> = ({
               </div>
             </div>
 
-            <div className="space-y-2 border-t border-white/10 pt-3.5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-1 text-xs sm:text-sm font-bold text-[#FFFDF7]">
-                    <ShieldAlert className="h-3.5 w-3.5 text-[#FF6B81]" />
-                    <span>Pengurangan Poin Salah</span>
+            {settings.groupModeEnabled && (
+              <>
+                <div className="space-y-2 border-t border-white/10 pt-3.5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-1 text-xs sm:text-sm font-bold text-[#FFFDF7]">
+                        <ShieldAlert className="h-3.5 w-3.5 text-[#FF6B81]" />
+                        <span>Pengurangan Poin Salah</span>
+                      </div>
+                      <p className="text-[11px] text-slate-300">
+                        {settings.wrongPenaltyEnabled
+                          ? `Jawaban salah -${settings.wrongPenaltyPoints} poin.`
+                          : 'Jawaban salah 0 poin.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onUpdateSettings({
+                          ...settings,
+                          wrongPenaltyEnabled: !settings.wrongPenaltyEnabled,
+                        });
+                        triggerSavedToast();
+                      }}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors shrink-0 ${
+                        settings.wrongPenaltyEnabled
+                          ? 'bg-[#C8102E] text-white'
+                          : 'bg-white/10 text-slate-300'
+                      }`}
+                    >
+                      {settings.wrongPenaltyEnabled ? `-${settings.wrongPenaltyPoints}p` : '0p'}
+                    </button>
                   </div>
-                  <p className="text-[11px] text-slate-300">
-                    {settings.wrongPenaltyEnabled
-                      ? `Jawaban salah -${settings.wrongPenaltyPoints} poin.`
-                      : 'Jawaban salah 0 poin.'}
-                  </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onUpdateSettings({
-                      ...settings,
-                      wrongPenaltyEnabled: !settings.wrongPenaltyEnabled,
-                    });
-                    triggerSavedToast();
-                  }}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors shrink-0 ${
-                    settings.wrongPenaltyEnabled
-                      ? 'bg-[#C8102E] text-white'
-                      : 'bg-white/10 text-slate-300'
-                  }`}
-                >
-                  {settings.wrongPenaltyEnabled ? `-${settings.wrongPenaltyPoints}p` : '0p'}
-                </button>
-              </div>
-            </div>
 
-            <div className="space-y-2 border-t border-white/10 pt-3.5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-1 text-xs sm:text-sm font-bold text-[#FFFDF7]">
-                    <Sparkles className="h-3.5 w-3.5 text-[#F2B705]" />
-                    <span>Power-Up 2x Poin</span>
+                <div className="space-y-2 border-t border-white/10 pt-3.5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-1 text-xs sm:text-sm font-bold text-[#FFFDF7]">
+                        <Sparkles className="h-3.5 w-3.5 text-[#F2B705]" />
+                        <span>Power-Up 2x Poin</span>
+                      </div>
+                      <p className="text-[11px] text-slate-300">
+                        1x kesempatan tiap tim menggandakan poin soal.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onUpdateSettings({
+                          ...settings,
+                          doublePointsPowerUpEnabled: !settings.doublePointsPowerUpEnabled,
+                        });
+                        triggerSavedToast();
+                      }}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors shrink-0 ${
+                        settings.doublePointsPowerUpEnabled
+                          ? 'bg-[#10B981] text-[#0F1B3D]'
+                          : 'bg-white/10 text-slate-300'
+                      }`}
+                    >
+                      {settings.doublePointsPowerUpEnabled ? 'Aktif' : 'Mati'}
+                    </button>
                   </div>
-                  <p className="text-[11px] text-slate-300">
-                    1x kesempatan tiap tim menggandakan poin soal.
-                  </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onUpdateSettings({
-                      ...settings,
-                      doublePointsPowerUpEnabled: !settings.doublePointsPowerUpEnabled,
-                    });
-                    triggerSavedToast();
-                  }}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors shrink-0 ${
-                    settings.doublePointsPowerUpEnabled
-                      ? 'bg-[#10B981] text-[#0F1B3D]'
-                      : 'bg-white/10 text-slate-300'
-                  }`}
-                >
-                  {settings.doublePointsPowerUpEnabled ? 'Aktif' : 'Mati'}
-                </button>
-              </div>
-            </div>
+              </>
+            )}
           </div>
         </div>
       </div>

@@ -90,6 +90,7 @@ export interface TeamGameState extends TeamConfig {
 }
 
 export interface QuizSettings {
+  groupModeEnabled: boolean;
   gameMode: GameMode;
   studentName: string;
   teamCount: number;
@@ -255,7 +256,8 @@ export const DEFAULT_TEAMS: TeamConfig[] = [
 ];
 
 export const DEFAULT_SETTINGS: QuizSettings = {
-  gameMode: 'group',
+  groupModeEnabled: false,
+  gameMode: 'solo',
   studentName: 'Siswa SKI',
   teamCount: 4,
   timerSeconds: 25,

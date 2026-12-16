@@ -14,7 +14,6 @@ import {
   Image as ImageIcon,
   GraduationCap,
   ListOrdered,
-  Lock,
   Shield,
   Sliders,
   ArrowRight,
@@ -43,7 +42,6 @@ interface HomeViewProps {
   onSelectPackage: (id: string) => void;
   onUpdateSettings: (settings: QuizSettings) => void;
   onStartQuiz: () => void;
-  onOpenQuestionManager: () => void;
   onOpenTeamSettings: () => void;
   onRestoreOfficialPackages?: () => void;
 }
@@ -56,7 +54,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onSelectPackage,
   onUpdateSettings,
   onStartQuiz,
-  onOpenQuestionManager,
   onOpenTeamSettings,
   onRestoreOfficialPackages,
 }) => {
@@ -70,7 +67,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const [searchQuery, setSearchQuery] = useState('');
 
-  const isSolo = settings.gameMode === 'solo';
+  const groupModeEnabled = Boolean(settings.groupModeEnabled);
+  const isSolo = !groupModeEnabled || settings.gameMode === 'solo';
   const activeTeams = teams.slice(0, settings.teamCount);
   const questionCount = selectedPackage?.questions.length || 0;
   const canStartQuiz = questionCount > 0 && (isSolo || activeTeams.length >= 2);
@@ -105,27 +103,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-64px)] w-full overflow-x-hidden flex flex-col justify-between py-5 sm:py-8 pb-14">
+    <div className="relative min-h-[calc(100vh-64px)] w-full overflow-x-hidden flex flex-col justify-between py-5 sm:py-8 pb-8">
       {/* Central Focused Container */}
       <div className="container mx-auto px-4 sm:px-6 max-w-6xl xl:max-w-7xl 2xl:max-w-[1400px] w-full flex-1 flex flex-col justify-start space-y-6 sm:space-y-8 animate-fade-slide-up">
         {/* ======================================================== */}
-        {/* 1. HERO HEADER: REFINED, DIGNIFIED, INFORMATIVE          */}
+        {/* 1. HERO HEADER: REFINED, DIGNIFIED, NON-DUPLICATIVE      */}
         {/* ======================================================== */}
-        <header className="text-center space-y-2.5">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#F2B705] tracking-widest uppercase">
-            <OttomanStarIcon className="h-4 w-4 text-[#F2B705]" />
-            <span>KUIS SEJARAH KEBUDAYAAN ISLAM · MADRASAH ALIYAH</span>
-            <OttomanStarIcon className="h-4 w-4 text-[#F2B705]" />
+        <header className="text-center space-y-2 px-1">
+          <div className="inline-flex items-center justify-center gap-2 text-[11px] sm:text-xs font-bold text-[#F2B705] tracking-widest uppercase">
+            <OttomanStarIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#F2B705] shrink-0" />
+            <span className="whitespace-nowrap">
+              {groupModeEnabled ? 'Kompetisi & Latihan Siswa' : 'Latihan Mandiri Siswa'}
+            </span>
+            <OttomanStarIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#F2B705] shrink-0" />
           </div>
 
-          <h1 className="font-display text-2xl sm:text-4xl md:text-5xl font-black tracking-wide gold-gradient-text drop-shadow-md">
+          <h1 className="font-display text-[23px] sm:text-4xl md:text-5xl font-black tracking-tight sm:tracking-wide gold-gradient-text drop-shadow-md leading-tight text-balance">
             Quiz Sejarah Peradaban Islam
           </h1>
 
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-slate-300">
-            <span>Madrasah Aliyah</span>
-            <span aria-hidden="true" className="text-slate-500">·</span>
-            <span>Kelas X, XI & XII</span>
+            <span>Kelas X, XI &amp; XII</span>
             <span aria-hidden="true" className="text-slate-500">·</span>
             <span className="text-[#34D399] font-medium">{packages.length} Paket Materi</span>
           </div>
@@ -139,147 +137,210 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <ArabesqueCorner className="absolute right-2 top-2 h-8 w-8 sm:h-12 sm:w-12 -scale-x-100 text-[#F2B705]/30 pointer-events-none" />
 
           {/* ------------------------------------------------------ */}
-          {/* STEP 1: PILIH FORMAT PENGERJAAN                        */}
+          {/* STEP 1: IDENTITAS PESERTA / PILIH FORMAT PENGERJAAN    */}
           {/* ------------------------------------------------------ */}
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#F2B705] text-[#0A122C] font-black text-xs">
-                  1
+          {!groupModeEnabled ? (
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#10B981] text-white font-black text-xs">
+                    1
+                  </span>
+                  <h2 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider">
+                    Identitas Peserta Didik
+                  </h2>
+                </div>
+                <span className="hidden sm:inline text-xs text-slate-400">
+                  Isi nama sebelum memulai kuis
                 </span>
-                <h2 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider">
-                  Pilih Format Pengerjaan
-                </h2>
               </div>
-              <span className="text-xs text-slate-400">
-                {isSolo ? 'Mode Personal Siswa' : 'Mode Kompetisi Kelas'}
-              </span>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Opsi A: Cerdas Cermat Kelompok */}
-              <button
-                type="button"
-                onClick={() => onUpdateSettings({ ...settings, gameMode: 'group' })}
-                className={`flex items-start gap-3.5 p-3.5 sm:p-4 rounded-xl border text-left transition-all ${
-                  !isSolo
-                    ? 'border-[#F2B705] bg-[#1E336A]/80 text-white shadow-lg ring-1 ring-[#F2B705]/50'
-                    : 'border-white/10 bg-[#0B142E]/70 text-slate-300 hover:border-white/20 hover:bg-white/5'
-                }`}
-              >
-                <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg mt-0.5 ${
-                    !isSolo ? 'bg-[#F2B705] text-[#0A122C]' : 'bg-white/10 text-[#F2B705]'
-                  }`}
-                >
-                  <Trophy className="h-5 w-5 fill-current" />
-                </div>
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="text-sm sm:text-base font-bold text-white">
-                    Cerdas Cermat Kelompok
-                  </div>
-                  <p className="text-xs text-slate-300 leading-snug">
-                    Kompetisi proyektor kelas dengan 2–6 regu & perebutan skor langsung.
-                  </p>
-                </div>
-              </button>
-
-              {/* Opsi B: Latihan Mandiri Siswa */}
-              <button
-                type="button"
-                onClick={() => onUpdateSettings({ ...settings, gameMode: 'solo' })}
-                className={`flex items-start gap-3.5 p-3.5 sm:p-4 rounded-xl border text-left transition-all ${
-                  isSolo
-                    ? 'border-[#34D399] bg-[#0A3D2F]/70 text-white shadow-lg ring-1 ring-[#34D399]/50'
-                    : 'border-white/10 bg-[#0B142E]/70 text-slate-300 hover:border-white/20 hover:bg-white/5'
-                }`}
-              >
-                <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg mt-0.5 ${
-                    isSolo ? 'bg-[#10B981] text-white' : 'bg-white/10 text-emerald-400'
-                  }`}
-                >
-                  <User className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="text-sm sm:text-base font-bold text-white">
-                    Latihan Mandiri Siswa
-                  </div>
-                  <p className="text-xs text-slate-300 leading-snug">
-                    Pengerjaan mandiri 1 siswa dengan penilaian nilai 0–100 & rapor evaluasi.
-                  </p>
-                </div>
-              </button>
-            </div>
-
-            {/* Sub-pengaturan Mode Terpilih */}
-            {isSolo ? (
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-3 sm:p-3.5 flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
-                <label htmlFor="nama-siswa-input" className="text-xs font-bold text-emerald-300 shrink-0">
-                  Nama Siswa / Peserta:
-                </label>
-                <input
-                  id="nama-siswa-input"
-                  type="text"
-                  value={settings.studentName || ''}
-                  onChange={(e) => onUpdateSettings({ ...settings, studentName: e.target.value })}
-                  placeholder="Masukkan nama lengkap siswa..."
-                  className="w-full sm:flex-1 rounded-lg border border-emerald-500/40 bg-[#0A162B] px-3 py-1.5 text-xs sm:text-sm text-white placeholder-slate-400 focus:border-emerald-400 focus:outline-none"
-                />
-              </div>
-            ) : (
-              <div className="rounded-xl border border-white/10 bg-[#0B142E]/60 p-3 sm:p-3.5 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-300">Jumlah Regu Aktif:</span>
-                    <div className="inline-flex rounded-lg bg-white/5 p-1 border border-white/10">
-                      {[2, 3, 4, 5, 6].map((num) => (
-                        <button
-                          key={num}
-                          type="button"
-                          onClick={() => onUpdateSettings({ ...settings, teamCount: num })}
-                          className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all ${
-                            settings.teamCount === num
-                              ? 'bg-[#F2B705] text-[#0A122C] shadow-sm'
-                              : 'text-slate-300 hover:text-white'
-                          }`}
-                        >
-                          {num} Regu
-                        </button>
-                      ))}
+              <div className="rounded-2xl border border-emerald-500/35 bg-gradient-to-br from-emerald-950/50 via-[#0B1F2E]/80 to-[#0B142E]/80 p-4 sm:p-5 space-y-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <div className="flex items-center gap-3 sm:min-w-[230px]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/20 border border-emerald-400/40 text-emerald-300">
+                      <GraduationCap className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="nama-siswa-input"
+                        className="block text-sm font-bold text-white"
+                      >
+                        Nama Lengkap Siswa
+                      </label>
+                      <span className="block text-[11px] text-slate-300">
+                        Tercantum pada Rapor Evaluasi SKI
+                      </span>
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={onOpenTeamSettings}
-                    className="text-xs font-semibold text-[#F2B705] hover:text-white flex items-center gap-1 transition-colors"
-                  >
-                    <Sliders className="h-3 w-3" />
-                    <span>Sesuaikan Nama / Keyboard</span>
-                  </button>
+                  <input
+                    id="nama-siswa-input"
+                    type="text"
+                    value={settings.studentName || ''}
+                    onChange={(e) => onUpdateSettings({ ...settings, studentName: e.target.value })}
+                    placeholder="Ketik nama lengkap siswa sebelum memulai..."
+                    className="w-full flex-1 rounded-xl border border-emerald-500/40 bg-[#0A162B] px-4 py-2.5 text-sm sm:text-base font-semibold text-white placeholder-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 focus:outline-none transition-all"
+                  />
                 </div>
 
-                {/* Team Preview Row */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-1">
-                  {activeTeams.map((team) => (
-                    <div
-                      key={team.id}
-                      className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#121E3E] p-2 min-w-0"
-                    >
-                      <span className="text-lg shrink-0 leading-none">{team.emoji}</span>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-white truncate">{team.name}</div>
-                        <div className="text-[10px] text-slate-400 font-mono-tabular truncate">
-                          Tombol: {team.keys.A}·{team.keys.B}·{team.keys.C}·{team.keys.D}
-                        </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-white/10 text-[11px] sm:text-xs text-slate-300">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <span>Penilaian otomatis skala 0–100</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="h-3.5 w-3.5 text-[#F2B705] shrink-0" />
+                    <span>Pembahasan & cetak rapor MGMP SKI</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Shield className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                    <span>Pengawas fokus anti-pindah tab aktif</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+          ) : (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#F2B705] text-[#0A122C] font-black text-xs">
+                    1
+                  </span>
+                  <h2 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider">
+                    Pilih Format Pengerjaan
+                  </h2>
+                </div>
+                <span className="text-xs text-slate-400">
+                  {isSolo ? 'Mode Personal Siswa' : 'Mode Kompetisi Kelas'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Opsi A: Cerdas Cermat Kelompok */}
+                <button
+                  type="button"
+                  onClick={() => onUpdateSettings({ ...settings, gameMode: 'group' })}
+                  className={`flex items-start gap-3.5 p-3.5 sm:p-4 rounded-xl border text-left transition-all ${
+                    !isSolo
+                      ? 'border-[#F2B705] bg-[#1E336A]/80 text-white shadow-lg ring-1 ring-[#F2B705]/50'
+                      : 'border-white/10 bg-[#0B142E]/70 text-slate-300 hover:border-white/20 hover:bg-white/5'
+                  }`}
+                >
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg mt-0.5 ${
+                      !isSolo ? 'bg-[#F2B705] text-[#0A122C]' : 'bg-white/10 text-[#F2B705]'
+                    }`}
+                  >
+                    <Trophy className="h-5 w-5 fill-current" />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="text-sm sm:text-base font-bold text-white">
+                      Cerdas Cermat Kelompok
+                    </div>
+                    <p className="text-xs text-slate-300 leading-snug">
+                      Kompetisi proyektor kelas dengan 2–6 regu & perebutan skor langsung.
+                    </p>
+                  </div>
+                </button>
+
+                {/* Opsi B: Latihan Mandiri Siswa */}
+                <button
+                  type="button"
+                  onClick={() => onUpdateSettings({ ...settings, gameMode: 'solo' })}
+                  className={`flex items-start gap-3.5 p-3.5 sm:p-4 rounded-xl border text-left transition-all ${
+                    isSolo
+                      ? 'border-[#34D399] bg-[#0A3D2F]/70 text-white shadow-lg ring-1 ring-[#34D399]/50'
+                      : 'border-white/10 bg-[#0B142E]/70 text-slate-300 hover:border-white/20 hover:bg-white/5'
+                  }`}
+                >
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg mt-0.5 ${
+                      isSolo ? 'bg-[#10B981] text-white' : 'bg-white/10 text-emerald-400'
+                    }`}
+                  >
+                    <User className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="text-sm sm:text-base font-bold text-white">
+                      Latihan Mandiri Siswa
+                    </div>
+                    <p className="text-xs text-slate-300 leading-snug">
+                      Pengerjaan mandiri 1 siswa dengan penilaian nilai 0–100 & rapor evaluasi.
+                    </p>
+                  </div>
+                </button>
+              </div>
+
+              {/* Sub-pengaturan Mode Terpilih */}
+              {isSolo ? (
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-3 sm:p-3.5 flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
+                  <label htmlFor="nama-siswa-input" className="text-xs font-bold text-emerald-300 shrink-0">
+                    Nama Siswa / Peserta:
+                  </label>
+                  <input
+                    id="nama-siswa-input"
+                    type="text"
+                    value={settings.studentName || ''}
+                    onChange={(e) => onUpdateSettings({ ...settings, studentName: e.target.value })}
+                    placeholder="Masukkan nama lengkap siswa..."
+                    className="w-full sm:flex-1 rounded-lg border border-emerald-500/40 bg-[#0A162B] px-3 py-1.5 text-xs sm:text-sm text-white placeholder-slate-400 focus:border-emerald-400 focus:outline-none"
+                  />
+                </div>
+              ) : (
+                <div className="rounded-xl border border-white/10 bg-[#0B142E]/60 p-3 sm:p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-slate-300">Jumlah Regu Aktif:</span>
+                      <div className="inline-flex rounded-lg bg-white/5 p-1 border border-white/10">
+                        {[2, 3, 4, 5, 6].map((num) => (
+                          <button
+                            key={num}
+                            type="button"
+                            onClick={() => onUpdateSettings({ ...settings, teamCount: num })}
+                            className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all ${
+                              settings.teamCount === num
+                                ? 'bg-[#F2B705] text-[#0A122C] shadow-sm'
+                                : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            {num} Regu
+                          </button>
+                        ))}
                       </div>
                     </div>
-                  ))}
+
+                    <button
+                      type="button"
+                      onClick={onOpenTeamSettings}
+                      className="text-xs font-semibold text-[#F2B705] hover:text-white flex items-center gap-1 transition-colors"
+                    >
+                      <Sliders className="h-3 w-3" />
+                      <span>Sesuaikan Nama / Keyboard</span>
+                    </button>
+                  </div>
+
+                  {/* Team Preview Row */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-1">
+                    {activeTeams.map((team) => (
+                      <div
+                        key={team.id}
+                        className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#121E3E] p-2 min-w-0"
+                      >
+                        <span className="text-lg shrink-0 leading-none">{team.emoji}</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold text-white truncate">{team.name}</div>
+                          <div className="text-[10px] text-slate-400 font-mono-tabular truncate">
+                            Tombol: {team.keys.A}·{team.keys.B}·{team.keys.C}·{team.keys.D}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </section>
+              )}
+            </section>
+          )}
 
           {/* ------------------------------------------------------ */}
           {/* STEP 2: PILIH MATERI & TINGKAT KELAS                   */}
@@ -332,40 +393,40 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleGradeChange('X')}
-                className={`py-2 px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 ${
+                className={`py-2 px-2 sm:px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 ${
                   activeGrade === 'X'
                     ? 'border-emerald-400 bg-emerald-600/30 text-white shadow-sm ring-1 ring-emerald-400'
                     : 'border-white/10 bg-[#0B142E]/70 text-slate-300 hover:bg-white/5'
                 }`}
               >
-                <span>Kelas X MA</span>
-                <span className="text-[11px] text-emerald-300 opacity-80">({countX} Bab)</span>
+                <span>Kelas X</span>
+                <span className="text-[10px] sm:text-[11px] text-emerald-300 opacity-85">({countX} Bab)</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleGradeChange('XI')}
-                className={`py-2 px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 ${
+                className={`py-2 px-2 sm:px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 ${
                   activeGrade === 'XI'
                     ? 'border-amber-400 bg-amber-600/30 text-white shadow-sm ring-1 ring-amber-400'
                     : 'border-white/10 bg-[#0B142E]/70 text-slate-300 hover:bg-white/5'
                 }`}
               >
-                <span>Kelas XI MA</span>
-                <span className="text-[11px] text-amber-300 opacity-80">({countXI} Bab)</span>
+                <span>Kelas XI</span>
+                <span className="text-[10px] sm:text-[11px] text-amber-300 opacity-85">({countXI} Bab)</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleGradeChange('XII')}
-                className={`py-2 px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 ${
+                className={`py-2 px-2 sm:px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 ${
                   activeGrade === 'XII'
                     ? 'border-purple-400 bg-purple-600/30 text-white shadow-sm ring-1 ring-purple-400'
                     : 'border-white/10 bg-[#0B142E]/70 text-slate-300 hover:bg-white/5'
                 }`}
               >
-                <span>Kelas XII MA</span>
-                <span className="text-[11px] text-purple-300 opacity-80">({countXII} Bab)</span>
+                <span>Kelas XII</span>
+                <span className="text-[10px] sm:text-[11px] text-purple-300 opacity-85">({countXII} Bab)</span>
               </button>
             </div>
 
@@ -446,7 +507,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {/* STEP 3: PENGATURAN KUIS CEPAT                          */}
           {/* ------------------------------------------------------ */}
           <section className="space-y-3 pt-4 border-t border-white/10">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#F2B705] text-[#0A122C] font-black text-xs">
                   3
@@ -455,7 +516,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   Pengaturan Kuis
                 </h2>
               </div>
-              <span className="text-xs text-slate-400">Ketuk untuk mengaktifkan / menonaktifkan</span>
+              <span className="text-[11px] sm:text-xs text-slate-400">Ketuk untuk atur</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -604,36 +665,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
             )}
           </div>
         </div>
-
-        {/* ======================================================== */}
-        {/* 3. PORTAL KHUSUS GURU (DISCREET & DIGNIFIED FOOTER)     */}
-        {/* ======================================================== */}
-        <footer className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1 text-slate-400 text-xs">
-          <div className="flex items-center gap-2">
-            <Shield className="h-4 w-4 text-[#F2B705]" />
-            <span className="font-semibold text-slate-300">Portal Guru Madrasah:</span>
-            <span className="text-slate-500">Akses Terproteksi PIN</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenQuestionManager}
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
-            >
-              <Lock className="h-3 w-3 text-[#F2B705]" />
-              <span>Kelola Bank Soal & Paket</span>
-            </button>
-            <button
-              type="button"
-              onClick={onOpenTeamSettings}
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
-            >
-              <Sliders className="h-3 w-3 text-[#F2B705]" />
-              <span>Pengaturan Regu & Tombol</span>
-            </button>
-          </div>
-        </footer>
       </div>
 
       {/* Decorative architectural silhouette */}
